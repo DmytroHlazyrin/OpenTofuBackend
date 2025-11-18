@@ -16,7 +16,7 @@ repos:
       - id: check-symlinks
       - id: detect-private-key
       - id: check-docstring-first
-      - id: check-byte-order-marker
+      - id: fix-byte-order-marker
       - id: check-json
       - id: check-yaml
         args: [--allow-multiple-documents]
