@@ -304,3 +304,10 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,linux,pycharm
+
+# Project specific
+.kiro/
+*.http
+test_api.sh
+tests/test.db
+.coverage
