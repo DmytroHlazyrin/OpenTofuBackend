@@ -26,7 +26,6 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check .
 
-# Skip this step until tests are written # TODO: Uncomment this step
-#      - name: Run tests
-#        if: ${{ hashFiles('tests/**/*') != '' }}
-#        run: uv run pytest -q
+      - name: Run tests
+        if: ${{ hashFiles('tests/**/*') != '' }}
+        run: uv run pytest -q
