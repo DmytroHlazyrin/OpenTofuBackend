@@ -10,9 +10,47 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: opentofu_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Start MinIO
+        run: |
+          docker run -d \
+            --name minio \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            minio/minio:latest server /data
+          
+          echo "Waiting for MinIO to be ready..."
+          timeout 60 bash -c 'until curl -sf http://localhost:9000/minio/health/live; do sleep 2; done'
+          echo "MinIO is ready!"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v3
@@ -26,6 +64,28 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check .
 
+      - name: Run database migrations
+        run: uv run alembic upgrade head
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/opentofu_test
+
       - name: Run tests
         if: ${{ hashFiles('tests/**/*') != '' }}
-        run: uv run pytest -q
+        run: uv run pytest -v --cov=app --cov-report=xml --cov-report=term
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/opentofu_test
+          REDIS_URL: redis://localhost:6379/0
+          STORAGE_TYPE: minio
+          MINIO_ENDPOINT: localhost:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin
+          MINIO_BUCKET: test-bucket
+          MINIO_SECURE: false
+          LOG_LEVEL: WARNING
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        if: success()
+        with:
+          file: ./coverage.xml
+          fail_ci_if_error: false
