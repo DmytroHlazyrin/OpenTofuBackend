@@ -1,22 +1,23 @@
-"""empty message
+"""Initial schema
 
-Revision ID: 0c549355d9f5
+Revision ID: c15deaa8eca6
 Revises:
-Create Date: 2025-11-19 21:51:54.800315
+Create Date: 2025-11-24 17:51:00.997766
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 # revision identifiers, used by Alembic.
-revision: str = "0c549355d9f5"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+revision: str = "c15deaa8eca6"
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -39,6 +40,22 @@ def upgrade() -> None:
     op.create_index("idx_audit_created_at", "audit_logs", ["created_at"], unique=False)
     op.create_index("idx_audit_state_id", "audit_logs", ["state_id"], unique=False)
     op.create_table(
+        "locks",
+        sa.Column("id", sa.UUID(), nullable=False),
+        sa.Column("state_id", sa.String(length=255), nullable=False),
+        sa.Column("lock_id", sa.String(length=255), nullable=False),
+        sa.Column("operation", sa.String(length=100), nullable=False),
+        sa.Column("info", sa.Text(), nullable=True),
+        sa.Column("who", sa.String(length=255), nullable=False),
+        sa.Column("version", sa.String(length=50), nullable=True),
+        sa.Column("path", sa.String(length=500), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("idx_locks_expires_at", "locks", ["expires_at"], unique=False)
+    op.create_index(op.f("ix_locks_state_id"), "locks", ["state_id"], unique=True)
+    op.create_table(
         "states",
         sa.Column("id", sa.UUID(), nullable=False),
         sa.Column("state_id", sa.String(length=255), nullable=False),
@@ -54,24 +71,6 @@ def upgrade() -> None:
     op.create_index("idx_states_state_id", "states", ["state_id"], unique=False)
     op.create_index("idx_states_updated_at", "states", ["updated_at"], unique=False)
     op.create_table(
-        "locks",
-        sa.Column("id", sa.UUID(), nullable=False),
-        sa.Column("state_id", sa.String(length=255), nullable=False),
-        sa.Column("lock_id", sa.String(length=255), nullable=False),
-        sa.Column("operation", sa.String(length=100), nullable=False),
-        sa.Column("info", sa.Text(), nullable=True),
-        sa.Column("who", sa.String(length=255), nullable=False),
-        sa.Column("version", sa.String(length=50), nullable=True),
-        sa.Column("path", sa.String(length=500), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["state_id"], ["states.state_id"], ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("state_id"),
-    )
-    op.create_index("idx_locks_expires_at", "locks", ["expires_at"], unique=False)
-    op.create_index("idx_locks_state_id", "locks", ["state_id"], unique=False)
-    op.create_table(
         "state_versions",
         sa.Column("id", sa.UUID(), nullable=False),
         sa.Column("state_id", sa.String(length=255), nullable=False),
@@ -83,6 +82,7 @@ def upgrade() -> None:
         sa.Column("created_by", sa.String(length=255), nullable=True),
         sa.ForeignKeyConstraint(["state_id"], ["states.state_id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("state_id", "version", name="uq_state_id_version"),
     )
     op.create_index(
         "idx_versions_created_at", "state_versions", ["created_at"], unique=False
@@ -99,12 +99,12 @@ def downgrade() -> None:
     op.drop_index("idx_versions_state_id", table_name="state_versions")
     op.drop_index("idx_versions_created_at", table_name="state_versions")
     op.drop_table("state_versions")
-    op.drop_index("idx_locks_state_id", table_name="locks")
-    op.drop_index("idx_locks_expires_at", table_name="locks")
-    op.drop_table("locks")
     op.drop_index("idx_states_updated_at", table_name="states")
     op.drop_index("idx_states_state_id", table_name="states")
     op.drop_table("states")
+    op.drop_index(op.f("ix_locks_state_id"), table_name="locks")
+    op.drop_index("idx_locks_expires_at", table_name="locks")
+    op.drop_table("locks")
     op.drop_index("idx_audit_state_id", table_name="audit_logs")
     op.drop_index("idx_audit_created_at", table_name="audit_logs")
     op.drop_index("idx_audit_action", table_name="audit_logs")
