@@ -18,15 +18,6 @@ class LockInfo(BaseModel):
     Path: str = Field(..., description="Path to the state")
 
 
-class LockResponse(BaseModel):
-    """Lock response schema."""
-
-    lock_id: str
-    state_id: str
-    created_at: datetime
-    expires_at: datetime
-
-
 class StateResponse(BaseModel):
     """State response schema."""
 

@@ -3,9 +3,24 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
-from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.core.permissions import UserRole
+
+JSON_DICT_TYPE = JSON().with_variant(JSONB, "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -24,8 +39,16 @@ class State(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
-    state_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    state_id: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=False,
+    )
+    current_version: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        nullable=False,
+    )
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -43,11 +66,6 @@ class State(Base):
     versions: Mapped[list["StateVersion"]] = relationship(
         back_populates="state",
         cascade="all, delete-orphan",
-    )
-    lock: Mapped["Lock | None"] = relationship(
-        back_populates="state",
-        cascade="all, delete-orphan",
-        uselist=False,
     )
 
     __table_args__ = (
@@ -85,13 +103,19 @@ class StateVersion(Base):
     state: Mapped["State"] = relationship(back_populates="versions")
 
     __table_args__ = (
+        UniqueConstraint("state_id", "version", name="uq_state_id_version"),
         Index("idx_versions_state_id", "state_id"),
         Index("idx_versions_created_at", "created_at"),
     )
 
 
 class Lock(Base):
-    """Lock model."""
+    """Lock model.
+
+    Note: No foreign key to states table to allow locking non-existent states.
+    This is required for OpenTofu/Terraform workflow where lock can be acquired
+    before state is created (first apply).
+    """
 
     __tablename__ = "locks"
 
@@ -102,9 +126,9 @@ class Lock(Base):
     )
     state_id: Mapped[str] = mapped_column(
         String(255),
-        ForeignKey("states.state_id", ondelete="CASCADE"),
         unique=True,
         nullable=False,
+        index=True,
     )
     lock_id: Mapped[str] = mapped_column(String(255), nullable=False)
     operation: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -121,13 +145,7 @@ class Lock(Base):
         nullable=False,
     )
 
-    # Relationships
-    state: Mapped["State"] = relationship(back_populates="lock")
-
-    __table_args__ = (
-        Index("idx_locks_state_id", "state_id"),
-        Index("idx_locks_expires_at", "expires_at"),
-    )
+    __table_args__ = (Index("idx_locks_expires_at", "expires_at"),)
 
 
 class AuditLog(Base):
@@ -143,10 +161,10 @@ class AuditLog(Base):
     state_id: Mapped[str] = mapped_column(String(255), nullable=False)
     action: Mapped[str] = mapped_column(String(50), nullable=False)
     user_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    ip_address: Mapped[str | None] = mapped_column(INET, nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
     request_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    details: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    details: Mapped[dict | None] = mapped_column(JSON_DICT_TYPE, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),
@@ -154,6 +172,46 @@ class AuditLog(Base):
 
     __table_args__ = (
         Index("idx_audit_state_id", "state_id"),
+        Index("idx_audit_user_id", "user_id"),
         Index("idx_audit_created_at", "created_at"),
         Index("idx_audit_action", "action"),
     )
+
+
+class User(Base):
+    """User model for authentication and authorization."""
+
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    username: Mapped[str] = mapped_column(
+        String(100),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, name="user_role", native_enum=False),
+        default=UserRole.USER,
+        nullable=False,
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    __table_args__ = (Index("idx_users_username", "username"),)
