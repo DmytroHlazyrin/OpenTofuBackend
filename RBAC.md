@@ -111,7 +111,7 @@ app/api/middleware.py           # Authentication middleware
    ```python
    from app.api.dependencies import require_permission
    from app.core.permissions import Permission
-   
+
    @router.get("/{state_id}")
    async def get_state(
        state_id: str,

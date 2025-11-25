@@ -18,4 +18,3 @@ variable "remote_state_password" {
   type        = string
   sensitive   = true
 }
-

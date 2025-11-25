@@ -412,5 +412,3 @@ Future improvements and features planned for development:
 3. Make your changes
 4. Run tests and linting
 5. Submit a pull request
-
-

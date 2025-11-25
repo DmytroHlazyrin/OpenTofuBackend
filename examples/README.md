@@ -27,7 +27,7 @@ This directory contains working examples for using the OpenTofu HTTP Backend.
    ```bash
    # Copy example
    cp env.example .env.local
-   
+
    # Edit .env.local if needed
    # Then load variables
    source .env.local
@@ -200,10 +200,10 @@ export TF_HTTP_PASSWORD="secure-password"
    ```bash
    # Development
    export TF_HTTP_ADDRESS="https://backend.example.com/myapp-dev"
-   
+
    # Staging
    export TF_HTTP_ADDRESS="https://backend.example.com/myapp-staging"
-   
+
    # Production
    export TF_HTTP_ADDRESS="https://backend.example.com/myapp-production"
    ```

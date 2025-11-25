@@ -111,7 +111,7 @@ def cli(args):
         # Define arguments
         args.add_argument("--option", help="An option")
         return
-    
+
     # Command logic
     print(f"Running mycommand with option: {args.option}")
 ```

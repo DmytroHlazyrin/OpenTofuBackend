@@ -139,4 +139,3 @@ class TestLockService:
 
         assert lock_info.ID == "test-lock"
         assert lock_info.Operation == "OperationTypeApply"
-

@@ -105,7 +105,7 @@ uv run pytest tests/ -k "state"
 
 Integration tests use a separate test database:
 - Database: `opentofu_test` (must be created manually)
-- Connection: Same PostgreSQL instance as development  
+- Connection: Same PostgreSQL instance as development
 - Schema: Tables recreated at session start
 - Cleanup: Transaction rollback after each test
 - Dependencies: FastAPI dependency overrides for database session
@@ -247,4 +247,3 @@ Tests are designed to run in CI/CD pipelines:
 - [pytest documentation](https://docs.pytest.org/)
 - [pytest-asyncio documentation](https://pytest-asyncio.readthedocs.io/)
 - [FastAPI testing](https://fastapi.tiangolo.com/tutorial/testing/)
-

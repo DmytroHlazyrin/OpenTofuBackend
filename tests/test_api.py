@@ -272,4 +272,3 @@ class TestAdminEndpoints:
         """Test user cannot create backup."""
         response = test_client.post("/admin/backup", headers=user_auth_headers)
         assert response.status_code == 403
-
