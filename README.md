@@ -27,7 +27,7 @@ A production-ready HTTP backend for OpenTofu/Terraform with state management, lo
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone git@github.com:DmytroHlazyrin/OpenTofuBackend.git
 cd OpenTofuBackend
 ```
 
