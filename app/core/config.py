@@ -82,9 +82,77 @@ class Settings(BaseSettings):
         default=1,
         description="Lock timeout in hours",
     )
+    lock_cleanup_interval_seconds: int = Field(
+        default=300,
+        description="Interval for expired locks cleanup in seconds",
+    )
     rate_limit_per_minute: int = Field(
         default=100,
         description="Rate limit per minute",
+    )
+
+    # Database Connection Pool
+    db_pool_size: int = Field(
+        default=10,
+        description="Database connection pool size",
+    )
+    db_max_overflow: int = Field(
+        default=20,
+        description="Database max overflow connections",
+    )
+
+    # Redis Connection Pool
+    redis_max_connections: int = Field(
+        default=20,
+        description="Redis max connections in pool",
+    )
+
+    # MinIO/S3 Configuration
+    minio_endpoint: str = Field(
+        default="localhost:9000",
+        description="MinIO endpoint",
+    )
+    minio_access_key: str = Field(
+        default="minioadmin",
+        description="MinIO access key",
+    )
+    minio_secret_key: str = Field(
+        default="minioadmin",
+        description="MinIO secret key",
+    )
+    minio_bucket: str = Field(
+        default="terraform-states",
+        description="MinIO bucket name",
+    )
+    minio_secure: bool = Field(
+        default=False,
+        description="Use HTTPS for MinIO",
+    )
+
+    # S3 Configuration
+    s3_bucket: str = Field(
+        default="terraform-states",
+        description="S3 bucket name",
+    )
+    s3_region: str = Field(
+        default="us-east-1",
+        description="S3 region",
+    )
+    s3_access_key_id: str | None = Field(
+        default=None,
+        description="S3 access key ID",
+    )
+    s3_secret_access_key: str | None = Field(
+        default=None,
+        description="S3 secret access key",
+    )
+    s3_endpoint_url: str | None = Field(
+        default=None,
+        description="Custom S3 endpoint URL",
+    )
+    s3_use_iam_role: bool = Field(
+        default=False,
+        description="Use IAM role for S3 authentication",
     )
 
     @field_validator("storage_type")
