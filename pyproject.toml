@@ -8,7 +8,7 @@ dependencies = [
     "asyncpg==0.30.0",
     "aiosqlite==0.20.0",
     "boto3==1.40.75",
-    "fastapi==0.121.2",
+    "fastapi==0.122.0",
     "gunicorn==23.0.0",
     "minio==7.2.18",
     "opentelemetry-api==1.38.0",
