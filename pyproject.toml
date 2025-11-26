@@ -6,7 +6,7 @@ requires-python = "==3.12.*"
 dependencies = [
     "alembic==1.17.2",
     "asyncpg==0.30.0",
-    "aiosqlite==0.20.0",
+    "aiosqlite==0.21.0",
     "boto3==1.40.75",
     "fastapi==0.121.2",
     "gunicorn==23.0.0",
